@@ -1,7 +1,17 @@
 <aside class="w-60 bg-blue-950 flex flex-col shrink-0">
   <div class="p-5 border-b border-blue-900">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center text-white text-xl shadow-lg">+</div>
+      <div class="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center shadow-lg">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 3 Q6 12 12 12"/>
+            <path d="M18 3 Q18 12 12 12"/>
+            <path d="M12 12 L12 16 Q12 20 17 20"/>
+            <circle cx="6" cy="3" r="1.2" fill="white" stroke="none"/>
+            <circle cx="18" cy="3" r="1.2" fill="white" stroke="none"/>
+            <circle cx="17" cy="20" r="2"/>
+            <circle cx="17" cy="20" r="0.6" fill="white" stroke="none"/>
+          </svg>
+        </div>
       <div>
         <p class="text-white font-bold text-sm leading-tight"><%= clinic.name %></p>
         <p class="text-blue-400 text-xs"><%= user.role === 'doctor' ? 'Doctor Portal' : 'Management System' %></p>

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login — <%= clinic.name %></title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/stylesheets/output.css">
 </head>
 <body class="bg-gradient-to-br from-blue-950 via-blue-900 to-blue-800 min-h-screen flex items-center justify-center p-4">
@@ -11,7 +12,15 @@
   <div class="w-full max-w-md">
     <div class="text-center mb-8">
       <div class="inline-flex w-16 h-16 bg-white/10 backdrop-blur-sm rounded-2xl items-center justify-center mb-4 shadow-xl">
-        <span class="text-white text-3xl font-bold">+</span>
+        <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3 Q6 12 12 12"/>
+          <path d="M18 3 Q18 12 12 12"/>
+          <path d="M12 12 L12 16 Q12 20 17 20"/>
+          <circle cx="6" cy="3" r="1.2" fill="white" stroke="none"/>
+          <circle cx="18" cy="3" r="1.2" fill="white" stroke="none"/>
+          <circle cx="17" cy="20" r="2"/>
+          <circle cx="17" cy="20" r="0.6" fill="white" stroke="none"/>
+        </svg>
       </div>
       <h1 class="text-3xl font-bold text-white"><%= clinic.name %></h1>
       <p class="text-blue-300 mt-1 text-sm"><%= clinic.tagline %></p>
