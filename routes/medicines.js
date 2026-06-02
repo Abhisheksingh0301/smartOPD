@@ -1,7 +1,77 @@
 var express = require('express');
 var router = express.Router();
+var https = require('https');
 var db = require('../database/db');
 var auth = require('../middleware/auth');
+
+function simplifyForm(str) {
+  if (/tablet/i.test(str))     return 'Tablet';
+  if (/capsule/i.test(str))    return 'Capsule';
+  if (/syrup/i.test(str))      return 'Syrup';
+  if (/solution/i.test(str))   return 'Solution';
+  if (/suspension/i.test(str)) return 'Suspension';
+  if (/injection/i.test(str))  return 'Injection';
+  if (/cream/i.test(str))      return 'Cream';
+  if (/ointment/i.test(str))   return 'Ointment';
+  if (/drops/i.test(str))      return 'Drops';
+  if (/lotion/i.test(str))     return 'Lotion';
+  return str;
+}
+
+function normalizeStrength(str) {
+  return str.trim()
+    .replace(/\s+/g, '')
+    .replace(/MG/g, 'mg')
+    .replace(/MCG/g, 'mcg')
+    .replace(/ML/g, 'ml')
+    .replace(/GM/g, 'g');
+}
+
+function parseSCD(name) {
+  var m = name.match(/^(.+?)\s+(\d[\d.]*\s*(?:MG|MCG|ML|GM|IU|MEQ)(?:\/\d[\d.]*\s*(?:MG|MCG|ML|GM|IU|MEQ))?)\s+(.+)$/i);
+  if (!m) return null;
+  var generic = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+  var strength = normalizeStrength(m[2]);
+  var form = simplifyForm(m[3]);
+  return { name: generic + ' ' + strength, generic: generic, strength: strength, form: form };
+}
+
+function parseSBD(name) {
+  var brandMatch = name.match(/\[(.+?)\]$/);
+  if (!brandMatch) return null;
+  var brand = brandMatch[1];
+  var rest = name.replace(/\s*\[.+?\]$/, '');
+  var m = rest.match(/^(.+?)\s+(\d[\d.]*\s*(?:MG|MCG|ML|GM|IU|MEQ)(?:\/\d[\d.]*\s*(?:MG|MCG|ML|GM|IU|MEQ))?)\s+(.+)$/i);
+  if (!m) return null;
+  var generic = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+  return { name: brand, generic: generic, strength: normalizeStrength(m[2]), form: simplifyForm(m[3]) };
+}
+
+function parseRxNavDrugs(data, query) {
+  var results = [];
+  var q = query.toLowerCase();
+  var seen = {};
+  var groups = (data.drugGroup && data.drugGroup.conceptGroup) || [];
+
+  groups.forEach(function(group) {
+    var tty = group.tty;
+    if (tty !== 'SCD' && tty !== 'SBD') return;
+    if (!group.conceptProperties) return;
+
+    group.conceptProperties.forEach(function(drug) {
+      if (drug.name.indexOf('/') !== -1) return; // skip combinations
+      var parsed = tty === 'SBD' ? parseSBD(drug.name) : parseSCD(drug.name);
+      if (!parsed) return;
+      if (parsed.name.toLowerCase().indexOf(q) === -1 && parsed.generic.toLowerCase().indexOf(q) === -1) return;
+      var key = parsed.name + '|' + parsed.strength;
+      if (seen[key]) return;
+      seen[key] = true;
+      results.push({ id: 'rx_' + drug.rxcui, name: parsed.name, generic: parsed.generic, strength: parsed.strength, form: parsed.form });
+    });
+  });
+
+  return results.slice(0, 15);
+}
 
 router.get('/', auth.requireAuth, function(req, res) {
   var generics = db.prepare('SELECT * FROM medicines_generic ORDER BY name').all();
@@ -21,15 +91,29 @@ router.get('/', auth.requireAuth, function(req, res) {
 });
 
 router.get('/search', auth.requireAuth, function(req, res) {
-  var q = req.query.q || '';
-  var results = db.prepare(`
+  var q = (req.query.q || '').trim();
+  if (!q || q.length < 2) return res.json([]);
+
+  var local = db.prepare(`
     SELECT mb.id, mb.brand_name as name, mg.name as generic, mb.strength, mb.form
     FROM medicines_brand mb
     JOIN medicines_generic mg ON mb.generic_id = mg.id
     WHERE mb.brand_name LIKE ? OR mg.name LIKE ? OR mg.salt LIKE ?
-    LIMIT 20
+    LIMIT 10
   `).all('%' + q + '%', '%' + q + '%', '%' + q + '%');
-  res.json(results);
+
+  var apiUrl = 'https://rxnav.nlm.nih.gov/REST/drugs.json?name=' + encodeURIComponent(q);
+  var apiReq = https.get(apiUrl, function(apiRes) {
+    var raw = '';
+    apiRes.on('data', function(chunk) { raw += chunk; });
+    apiRes.on('end', function() {
+      var apiResults = [];
+      try { apiResults = parseRxNavDrugs(JSON.parse(raw), q); } catch(e) {}
+      res.json(local.concat(apiResults).slice(0, 20));
+    });
+  });
+  apiReq.on('error', function() { res.json(local); });
+  apiReq.setTimeout(4000, function() { apiReq.destroy(); });
 });
 
 router.post('/generic/add', auth.requireAuth, function(req, res) {
