@@ -25,7 +25,8 @@ router.post('/login', function(req, res) {
     return res.redirect('/login');
   }
 
-  req.session.user = { id: user.id, username: user.username, role: user.role, name: user.name };
+  req.session.user = { id: user.id, username: user.username, role: user.role, name: user.name, doctor_id: user.doctor_id || null };
+  if (user.role === 'doctor') return res.redirect('/doctor/dashboard');
   res.redirect('/dashboard');
 });
 

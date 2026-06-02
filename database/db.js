@@ -125,6 +125,12 @@ db.exec(`
   );
 `);
 
+// Add doctor_id to users if missing (safe migration)
+const userCols = db.prepare('PRAGMA table_info(users)').all().map(function(c) { return c.name; });
+if (!userCols.includes('doctor_id')) {
+  db.exec('ALTER TABLE users ADD COLUMN doctor_id INTEGER REFERENCES doctors(id)');
+}
+
 const adminExists = db.prepare('SELECT id FROM users WHERE username = ?').get('admin');
 if (!adminExists) {
   const adminHash = bcrypt.hashSync('admin123', 10);

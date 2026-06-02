@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 var createError = require('http-errors');
 var express = require('express');
 var path = require('path');
@@ -15,6 +17,7 @@ var tokensRouter = require('./routes/tokens');
 var patientsRouter = require('./routes/patients');
 var medicinesRouter = require('./routes/medicines');
 var prescriptionsRouter = require('./routes/prescriptions');
+var doctorRouter        = require('./routes/doctor');
 
 var app = express();
 
@@ -34,6 +37,21 @@ app.use(session({
   cookie: { maxAge: 8 * 60 * 60 * 1000 }
 }));
 
+// Make clinic info available in every EJS template as `clinic`
+app.use(function(req, res, next) {
+  res.locals.clinic = {
+    name:      process.env.CLINIC_NAME      || 'City Medical Clinic',
+    tagline:   process.env.CLINIC_TAGLINE   || 'Quality Healthcare for All',
+    address:   process.env.CLINIC_ADDRESS   || '',
+    phone:     process.env.CLINIC_PHONE     || '',
+    email:     process.env.CLINIC_EMAIL     || '',
+    website:   process.env.CLINIC_WEBSITE   || '',
+    timing:    process.env.CLINIC_TIMING    || '',
+    validDays: process.env.CLINIC_VALID_DAYS || '30'
+  };
+  next();
+});
+
 app.use('/', authRouter);
 app.use('/dashboard', dashboardRouter);
 app.use('/doctors', doctorsRouter);
@@ -44,6 +62,7 @@ app.use('/tokens', tokensRouter);
 app.use('/patients', patientsRouter);
 app.use('/medicines', medicinesRouter);
 app.use('/prescriptions', prescriptionsRouter);
+app.use('/doctor', doctorRouter);
 
 app.use(function(req, res, next) {
   next(createError(404));
