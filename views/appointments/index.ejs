@@ -1,0 +1,153 @@
+<%- include('../partials/header', { pageTitle: 'Appointments — ' + session.doctor_name, currentPath: '/sessions', breadcrumb: 'Time-slot appointment management' }) %>
+
+<div class="mb-4">
+  <a href="/sessions" class="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    Back to Sessions
+  </a>
+</div>
+
+<% if (error) { %>
+  <div class="mb-4 bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
+    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+    <%= error %>
+  </div>
+<% } %>
+
+<!-- Stats -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="card p-5 border-l-4 border-blue-500">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Doctor</p>
+    <p class="font-bold text-gray-900 text-sm"><%= session.doctor_name %></p>
+    <p class="text-xs text-gray-500"><%= session.start_time %> – <%= session.end_time %></p>
+  </div>
+  <div class="card p-5 border-l-4 border-purple-500">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Total Slots</p>
+    <p class="text-3xl font-bold text-gray-900"><%= allSlots.length %></p>
+  </div>
+  <div class="card p-5 border-l-4 border-blue-500">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Booked</p>
+    <p class="text-3xl font-bold text-blue-600"><%= bookedCount %></p>
+  </div>
+  <div class="card p-5 border-l-4 border-emerald-500">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Available</p>
+    <p class="text-3xl font-bold text-emerald-600"><%= availableSlots.length %></p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+  <!-- Book Appointment -->
+  <div class="card p-6">
+    <h3 class="font-bold text-gray-900 mb-4">Book Appointment</h3>
+
+    <% if (session.status === 'CLOSED') { %>
+      <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700">Session is closed.</div>
+    <% } else if (availableSlots.length === 0) { %>
+      <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-700">All time slots are booked.</div>
+    <% } else { %>
+      <form action="/appointments/book" method="POST" class="space-y-4">
+        <input type="hidden" name="session_id" value="<%= session.id %>">
+        <div>
+          <label class="label">Patient Name *</label>
+          <input type="text" name="patient_name" required placeholder="Patient full name" class="input-field" autocomplete="off">
+        </div>
+        <div>
+          <label class="label">Phone</label>
+          <input type="tel" name="phone" placeholder="Phone number" class="input-field">
+        </div>
+        <div>
+          <label class="label">Time Slot *</label>
+          <select name="time_slot" required class="select-field">
+            <option value="">Select time slot</option>
+            <% availableSlots.forEach(function(slot) { %>
+              <option value="<%= slot %>"><%= slot %></option>
+            <% }); %>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary w-full">Book Appointment</button>
+      </form>
+    <% } %>
+
+    <!-- Session control -->
+    <div class="mt-4 pt-4 border-t border-gray-100">
+      <form action="/sessions/update-status" method="POST">
+        <input type="hidden" name="id" value="<%= session.id %>">
+        <input type="hidden" name="status" value="<%= session.status === 'OPEN' ? 'CLOSED' : 'OPEN' %>">
+        <button type="submit" class="w-full <%= session.status === 'OPEN' ? 'text-red-500 hover:text-red-700' : 'text-emerald-600 hover:text-emerald-700' %> text-xs font-medium py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+          <%= session.status === 'OPEN' ? 'Close Session' : 'Reopen Session' %>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Appointments List -->
+  <div class="xl:col-span-2 card">
+    <div class="p-5 border-b border-gray-100">
+      <h3 class="font-bold text-gray-900">Appointment List</h3>
+    </div>
+
+    <% if (appointments.length === 0) { %>
+      <div class="p-12 text-center text-gray-400">No appointments yet.</div>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr>
+              <th class="th">Time Slot</th>
+              <th class="th">Patient</th>
+              <th class="th">Phone</th>
+              <th class="th">Status</th>
+              <th class="th">Prescription</th>
+              <th class="th">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% appointments.forEach(function(a) { %>
+              <tr class="tr-hover">
+                <td class="td">
+                  <span class="font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg text-sm"><%= a.time_slot %></span>
+                </td>
+                <td class="td font-medium text-gray-900"><%= a.patient_name %></td>
+                <td class="td text-gray-500"><%= a.phone || '—' %></td>
+                <td class="td">
+                  <% if (a.status === 'BOOKED') { %><span class="badge-booked">Booked</span>
+                  <% } else if (a.status === 'COMPLETED') { %><span class="badge-completed">Completed</span>
+                  <% } else { %><span class="badge-cancelled">Cancelled</span><% } %>
+                </td>
+                <td class="td">
+                  <a href="/prescriptions/new?session_id=<%= session.id %>&patient_name=<%= encodeURIComponent(a.patient_name) %>&phone=<%= encodeURIComponent(a.phone || '') %>"
+                    class="inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Prescribe
+                  </a>
+                </td>
+                <td class="td">
+                  <% if (a.status === 'BOOKED') { %>
+                    <div class="flex gap-1">
+                      <form action="/appointments/status" method="POST" class="inline">
+                        <input type="hidden" name="id" value="<%= a.id %>">
+                        <input type="hidden" name="status" value="COMPLETED">
+                        <input type="hidden" name="session_id" value="<%= session.id %>">
+                        <button type="submit" class="btn-success">Done</button>
+                      </form>
+                      <form action="/appointments/status" method="POST" class="inline">
+                        <input type="hidden" name="id" value="<%= a.id %>">
+                        <input type="hidden" name="status" value="CANCELLED">
+                        <input type="hidden" name="session_id" value="<%= session.id %>">
+                        <button type="submit" class="btn-danger">Cancel</button>
+                      </form>
+                    </div>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<%- include('../partials/footer') %>

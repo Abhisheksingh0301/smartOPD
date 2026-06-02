@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'Dashboard' %> — ClinicCMS</title>
+  <link rel="stylesheet" href="/stylesheets/output.css">
+</head>
+<body class="bg-slate-50 font-sans antialiased">
+<div class="flex h-screen overflow-hidden">
+
+  <%- include('./sidebar', { user: user, currentPath: typeof currentPath !== 'undefined' ? currentPath : '' }) %>
+
+  <div class="flex-1 flex flex-col overflow-hidden">
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shrink-0">
+      <div>
+        <h1 class="text-lg font-bold text-gray-900"><%= typeof pageTitle !== 'undefined' ? pageTitle : 'Dashboard' %></h1>
+        <% if (typeof breadcrumb !== 'undefined') { %>
+          <p class="text-xs text-gray-500 mt-0.5"><%= breadcrumb %></p>
+        <% } %>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-xs text-gray-400"><%= new Date().toLocaleDateString('en-IN', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) %></span>
+        <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+          <%= user.name ? user.name[0].toUpperCase() : 'U' %>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-6">

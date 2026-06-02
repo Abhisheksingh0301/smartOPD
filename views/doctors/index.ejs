@@ -1,0 +1,140 @@
+<%- include('../partials/header', { pageTitle: 'Doctors', currentPath: '/doctors', breadcrumb: 'Manage visiting doctors and their settings' }) %>
+
+<% if (success) { %>
+  <div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
+    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+    <%= success %>
+  </div>
+<% } %>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+  <!-- Add Doctor Form -->
+  <div class="card p-6">
+    <h3 class="font-bold text-gray-900 mb-5 flex items-center gap-2">
+      <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      Add New Doctor
+    </h3>
+    <form action="/doctors/add" method="POST" class="space-y-4">
+      <div>
+        <label class="label">Doctor Name *</label>
+        <input type="text" name="name" required placeholder="Dr. Full Name" class="input-field">
+      </div>
+      <div>
+        <label class="label">Specialization</label>
+        <input type="text" name="specialization" placeholder="General Physician" class="input-field">
+      </div>
+      <div>
+        <label class="label">Phone</label>
+        <input type="tel" name="phone" placeholder="9876543210" class="input-field">
+      </div>
+      <div>
+        <label class="label">Default Mode</label>
+        <select name="default_mode" class="select-field">
+          <option value="QUOTA">Token / Quota System</option>
+          <option value="TIME_SLOT">Time-Slot Booking</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label">Default Quota</label>
+          <input type="number" name="default_quota" value="20" min="1" max="200" class="input-field">
+        </div>
+        <div>
+          <label class="label">Slot Duration (min)</label>
+          <input type="number" name="default_time_slot_duration" value="10" min="5" max="60" class="input-field">
+        </div>
+      </div>
+      <button type="submit" class="btn-primary w-full">Add Doctor</button>
+    </form>
+  </div>
+
+  <!-- Doctors List -->
+  <div class="xl:col-span-2 card">
+    <div class="p-5 border-b border-gray-100">
+      <h3 class="font-bold text-gray-900">All Doctors (<%= doctors.length %>)</h3>
+    </div>
+
+    <% if (doctors.length === 0) { %>
+      <div class="p-12 text-center text-gray-400">No doctors added yet.</div>
+    <% } else { %>
+      <div class="divide-y divide-gray-100">
+        <% doctors.forEach(function(doc) { %>
+          <div class="p-5" id="doc-<%= doc.id %>">
+            <div class="flex items-start justify-between gap-4">
+              <div class="flex items-center gap-4 min-w-0">
+                <div class="w-11 h-11 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0">
+                  <%= doc.name.split(' ').filter(function(w) { return w !== 'Dr.'; }).map(function(w) { return w[0]; }).join('').slice(0,2).toUpperCase() %>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-semibold text-gray-900"><%= doc.name %></p>
+                  <p class="text-xs text-gray-500"><%= doc.specialization || 'No specialization' %></p>
+                  <p class="text-xs text-gray-400 mt-0.5"><%= doc.phone || 'No phone' %></p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <% if (doc.default_mode === 'QUOTA') { %>
+                  <span class="badge-quota">Token — <%= doc.default_quota %> quota</span>
+                <% } else { %>
+                  <span class="badge-slot">Time Slot — <%= doc.default_time_slot_duration %>min</span>
+                <% } %>
+              </div>
+            </div>
+
+            <!-- Inline edit form (collapsed by default) -->
+            <details class="mt-4">
+              <summary class="text-xs text-blue-600 cursor-pointer font-medium flex items-center gap-1 list-none">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                Edit / Actions
+              </summary>
+              <div class="mt-3 p-4 bg-gray-50 rounded-xl">
+                <form action="/doctors/update" method="POST" class="grid grid-cols-2 gap-3">
+                  <input type="hidden" name="id" value="<%= doc.id %>">
+                  <div>
+                    <label class="label">Name</label>
+                    <input type="text" name="name" value="<%= doc.name %>" required class="input-field">
+                  </div>
+                  <div>
+                    <label class="label">Specialization</label>
+                    <input type="text" name="specialization" value="<%= doc.specialization || '' %>" class="input-field">
+                  </div>
+                  <div>
+                    <label class="label">Phone</label>
+                    <input type="tel" name="phone" value="<%= doc.phone || '' %>" class="input-field">
+                  </div>
+                  <div>
+                    <label class="label">Default Mode</label>
+                    <select name="default_mode" class="select-field">
+                      <option value="QUOTA" <%= doc.default_mode === 'QUOTA' ? 'selected' : '' %>>Token / Quota</option>
+                      <option value="TIME_SLOT" <%= doc.default_mode === 'TIME_SLOT' ? 'selected' : '' %>>Time Slot</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="label">Default Quota</label>
+                    <input type="number" name="default_quota" value="<%= doc.default_quota %>" min="1" class="input-field">
+                  </div>
+                  <div>
+                    <label class="label">Slot Duration</label>
+                    <input type="number" name="default_time_slot_duration" value="<%= doc.default_time_slot_duration %>" min="5" class="input-field">
+                  </div>
+                  <div class="col-span-2 flex gap-2">
+                    <button type="submit" class="btn-primary flex-1">Save Changes</button>
+                    <a href="/schedules/<%= doc.id %>" class="btn-secondary flex-1 text-center text-xs py-1.5">View Schedule</a>
+                    <form action="/doctors/delete/<%= doc.id %>" method="POST" onsubmit="return confirm('Delete <%= doc.name %>?')">
+                      <button type="submit" class="btn-danger py-2">Delete</button>
+                    </form>
+                  </div>
+                </form>
+              </div>
+            </details>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,188 @@
+<%- include('../partials/header', { pageTitle: 'Token Queue — ' + session.doctor_name, currentPath: '/sessions', breadcrumb: 'Quota-based token management' }) %>
+
+<div class="mb-4 flex items-center gap-2">
+  <a href="/sessions" class="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    Back to Sessions
+  </a>
+</div>
+
+<% if (error) { %>
+  <div class="mb-4 bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
+    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+    <%= error %>
+  </div>
+<% } %>
+
+<!-- Session Summary -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="card p-5 border-l-4 border-blue-500">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Doctor</p>
+    <p class="font-bold text-gray-900 text-sm"><%= session.doctor_name %></p>
+    <p class="text-xs text-gray-500"><%= session.specialization %></p>
+  </div>
+  <div class="card p-5 border-l-4 border-purple-500">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Tokens Issued</p>
+    <p class="text-3xl font-bold text-gray-900"><%= tokens.length %></p>
+    <p class="text-xs text-gray-500">of <%= effectiveQuota %> quota</p>
+  </div>
+  <div class="card p-5 border-l-4 border-amber-500">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Waiting</p>
+    <p class="text-3xl font-bold text-amber-600"><%= waitingCount %></p>
+  </div>
+  <div class="card p-5 border-l-4 border-emerald-500">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Completed</p>
+    <p class="text-3xl font-bold text-emerald-600"><%= completedCount %></p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+  <!-- Add Token -->
+  <div class="space-y-4">
+    <div class="card p-6">
+      <h3 class="font-bold text-gray-900 mb-4">Issue Token</h3>
+
+      <% if (session.status === 'CLOSED') { %>
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700">Session is closed. No more tokens can be issued.</div>
+      <% } else if (tokens.length >= effectiveQuota) { %>
+        <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-700">
+          <p class="font-semibold">Quota Full!</p>
+          <p class="mt-1">All <%= effectiveQuota %> tokens have been issued.</p>
+        </div>
+      <% } else { %>
+        <form action="/tokens/add" method="POST" class="space-y-4">
+          <input type="hidden" name="session_id" value="<%= session.id %>">
+          <div>
+            <label class="label">Patient Name *</label>
+            <input type="text" name="patient_name" required placeholder="Patient full name" class="input-field" autocomplete="off">
+          </div>
+          <div>
+            <label class="label">Phone</label>
+            <input type="tel" name="phone" placeholder="Phone number" class="input-field">
+          </div>
+          <div class="bg-blue-50 rounded-lg p-3 text-xs text-blue-700">
+            Next token: <span class="font-bold text-lg"><%= tokens.length + 1 %></span>
+          </div>
+          <button type="submit" class="btn-primary w-full">Issue Token #<%= tokens.length + 1 %></button>
+        </form>
+      <% } %>
+    </div>
+
+    <!-- Call Next -->
+    <% if (waitingCount > 0 && session.status === 'OPEN') { %>
+      <div class="card p-6">
+        <h3 class="font-bold text-gray-900 mb-3">Current Patient</h3>
+        <% if (currentToken) { %>
+          <div class="text-center mb-4">
+            <div class="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-2">
+              <span class="text-3xl font-bold text-white"><%= currentToken.token_no %></span>
+            </div>
+            <p class="font-semibold text-gray-900"><%= currentToken.patient_name %></p>
+            <p class="text-xs text-gray-500"><%= currentToken.phone || 'No phone' %></p>
+          </div>
+        <% } %>
+        <form action="/tokens/complete-next" method="POST">
+          <input type="hidden" name="session_id" value="<%= session.id %>">
+          <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
+            Mark Complete & Call Next
+          </button>
+        </form>
+      </div>
+    <% } %>
+
+    <!-- Session Control -->
+    <div class="card p-4">
+      <form action="/sessions/update-status" method="POST">
+        <input type="hidden" name="id" value="<%= session.id %>">
+        <input type="hidden" name="status" value="<%= session.status === 'OPEN' ? 'CLOSED' : 'OPEN' %>">
+        <button type="submit" class="w-full <%= session.status === 'OPEN' ? 'btn-danger' : 'btn-success' %> py-2.5 text-sm font-semibold rounded-xl">
+          <%= session.status === 'OPEN' ? 'Close Session' : 'Reopen Session' %>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Token Queue -->
+  <div class="xl:col-span-2 card">
+    <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-bold text-gray-900">Token Queue</h3>
+      <div class="flex items-center gap-2 text-xs text-gray-500">
+        <span class="badge-waiting">Waiting: <%= waitingCount %></span>
+        <span class="badge-completed">Done: <%= completedCount %></span>
+      </div>
+    </div>
+
+    <% if (tokens.length === 0) { %>
+      <div class="p-12 text-center text-gray-400">No tokens issued yet. Add patients above.</div>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr>
+              <th class="th">#</th>
+              <th class="th">Patient</th>
+              <th class="th">Phone</th>
+              <th class="th">Status</th>
+              <th class="th">Prescription</th>
+              <th class="th">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% tokens.forEach(function(t) { %>
+              <tr class="tr-hover <%= t.status === 'WAITING' && t.token_no === (currentToken ? currentToken.token_no : -1) ? 'bg-blue-50' : '' %>">
+                <td class="td">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold
+                    <%= t.status === 'WAITING' ? 'bg-amber-100 text-amber-700' : t.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-400' %>">
+                    <%= t.token_no %>
+                  </div>
+                </td>
+                <td class="td font-medium text-gray-900"><%= t.patient_name %></td>
+                <td class="td text-gray-500"><%= t.phone || '—' %></td>
+                <td class="td">
+                  <% if (t.status === 'WAITING') { %><span class="badge-waiting">Waiting</span>
+                  <% } else if (t.status === 'COMPLETED') { %><span class="badge-completed">Completed</span>
+                  <% } else { %><span class="badge-skipped">Skipped</span><% } %>
+                </td>
+                <td class="td">
+                  <a href="/prescriptions/new?session_id=<%= session.id %>&patient_name=<%= encodeURIComponent(t.patient_name) %>&phone=<%= encodeURIComponent(t.phone || '') %>"
+                    class="inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Prescribe
+                  </a>
+                </td>
+                <td class="td">
+                  <% if (t.status === 'WAITING') { %>
+                    <div class="flex gap-1">
+                      <form action="/tokens/status" method="POST" class="inline">
+                        <input type="hidden" name="id" value="<%= t.id %>">
+                        <input type="hidden" name="status" value="COMPLETED">
+                        <input type="hidden" name="session_id" value="<%= session.id %>">
+                        <button type="submit" class="btn-success">Done</button>
+                      </form>
+                      <form action="/tokens/skip" method="POST" class="inline">
+                        <input type="hidden" name="id" value="<%= t.id %>">
+                        <input type="hidden" name="session_id" value="<%= session.id %>">
+                        <button type="submit" class="btn-warning">Skip</button>
+                      </form>
+                    </div>
+                  <% } else if (t.status === 'SKIPPED') { %>
+                    <form action="/tokens/status" method="POST" class="inline">
+                      <input type="hidden" name="id" value="<%= t.id %>">
+                      <input type="hidden" name="status" value="WAITING">
+                      <input type="hidden" name="session_id" value="<%= session.id %>">
+                      <button type="submit" class="btn-secondary text-xs py-1">Restore</button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<%- include('../partials/footer') %>

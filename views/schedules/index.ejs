@@ -1,0 +1,78 @@
+<%- include('../partials/header', { pageTitle: doctor.name + ' — Schedule', currentPath: '/doctors', breadcrumb: 'Doctor visiting schedule' }) %>
+
+<div class="mb-4">
+  <a href="/doctors" class="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    Back to Doctors
+  </a>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+  <!-- Add Schedule -->
+  <div class="card p-6">
+    <h3 class="font-bold text-gray-900 mb-5">Add Visiting Day</h3>
+    <form action="/schedules/add" method="POST" class="space-y-4">
+      <input type="hidden" name="doctor_id" value="<%= doctor.id %>">
+      <div>
+        <label class="label">Day of Week</label>
+        <select name="day_of_week" required class="select-field">
+          <% days.forEach(function(day) { %>
+            <option value="<%= day %>"><%= day %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="label">Start Time</label>
+        <input type="time" name="start_time" required class="input-field">
+      </div>
+      <div>
+        <label class="label">End Time</label>
+        <input type="time" name="end_time" required class="input-field">
+      </div>
+      <button type="submit" class="btn-primary w-full">Add Schedule</button>
+    </form>
+  </div>
+
+  <!-- Schedule List -->
+  <div class="xl:col-span-2 card">
+    <div class="p-5 border-b border-gray-100 flex items-center gap-4">
+      <div class="w-11 h-11 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0">
+        <%= doctor.name.split(' ').filter(function(w) { return w !== 'Dr.'; }).map(function(w) { return w[0]; }).join('').slice(0,2).toUpperCase() %>
+      </div>
+      <div>
+        <h3 class="font-bold text-gray-900"><%= doctor.name %></h3>
+        <p class="text-xs text-gray-500"><%= doctor.specialization %> &bull; Default: <%= doctor.default_mode === 'QUOTA' ? 'Token (' + doctor.default_quota + ' quota)' : 'Time Slot (' + doctor.default_time_slot_duration + 'min)' %></p>
+      </div>
+    </div>
+
+    <% if (schedules.length === 0) { %>
+      <div class="p-12 text-center text-gray-400">
+        <p class="font-medium">No schedule set</p>
+        <p class="text-sm mt-1">Add visiting days using the form on the left</p>
+      </div>
+    <% } else { %>
+      <div class="divide-y divide-gray-100">
+        <% schedules.forEach(function(sch) { %>
+          <div class="px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+              <div class="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center">
+                <span class="text-xs font-bold text-blue-700"><%= sch.day_of_week.slice(0,3).toUpperCase() %></span>
+              </div>
+              <div>
+                <p class="font-semibold text-gray-900 text-sm"><%= sch.day_of_week %></p>
+                <p class="text-xs text-gray-500"><%= sch.start_time %> – <%= sch.end_time %></p>
+              </div>
+            </div>
+            <form action="/schedules/delete/<%= sch.id %>" method="POST" onsubmit="return confirm('Remove this schedule?')">
+              <button type="submit" class="btn-danger">Remove</button>
+            </form>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<%- include('../partials/footer') %>

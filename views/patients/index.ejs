@@ -1,0 +1,130 @@
+<%- include('../partials/header', { pageTitle: 'Patients', currentPath: '/patients', breadcrumb: 'Patient records management' }) %>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+  <!-- Add Patient Form -->
+  <div class="card p-6">
+    <h3 class="font-bold text-gray-900 mb-5 flex items-center gap-2">
+      <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      Add Patient
+    </h3>
+    <form action="/patients/add" method="POST" class="space-y-4">
+      <div>
+        <label class="label">Full Name *</label>
+        <input type="text" name="name" required placeholder="Patient full name" class="input-field">
+      </div>
+      <div>
+        <label class="label">Phone</label>
+        <input type="tel" name="phone" placeholder="Phone number" class="input-field">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label">Age</label>
+          <input type="number" name="age" placeholder="Age" min="0" max="150" class="input-field">
+        </div>
+        <div>
+          <label class="label">Gender</label>
+          <select name="gender" class="select-field">
+            <option value="">Select</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="label">Medical History</label>
+        <textarea name="history" placeholder="Existing conditions, allergies..." rows="3" class="input-field resize-none"></textarea>
+      </div>
+      <button type="submit" class="btn-primary w-full">Add Patient</button>
+    </form>
+  </div>
+
+  <!-- Patients List -->
+  <div class="xl:col-span-2 card">
+    <div class="p-5 border-b border-gray-100 flex items-center justify-between gap-4 flex-wrap">
+      <h3 class="font-bold text-gray-900">Patients (<%= total %> total)</h3>
+      <form action="/patients" method="GET" class="flex gap-2">
+        <input type="text" name="search" value="<%= search %>" placeholder="Search by name or phone..."
+          class="input-field w-56">
+        <button type="submit" class="btn-primary">Search</button>
+        <% if (search) { %><a href="/patients" class="btn-secondary">Clear</a><% } %>
+      </form>
+    </div>
+
+    <% if (patients.length === 0) { %>
+      <div class="p-12 text-center text-gray-400">
+        <p class="font-medium"><%= search ? 'No patients found for "' + search + '"' : 'No patients yet.' %></p>
+      </div>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr>
+              <th class="th">Name</th>
+              <th class="th">Phone</th>
+              <th class="th">Age / Gender</th>
+              <th class="th">History</th>
+              <th class="th">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% patients.forEach(function(p) { %>
+              <tr class="tr-hover">
+                <td class="td font-medium text-gray-900"><%= p.name %></td>
+                <td class="td text-gray-500"><%= p.phone || '—' %></td>
+                <td class="td">
+                  <% if (p.age || p.gender) { %>
+                    <span class="text-gray-700"><%= [p.age ? p.age + ' yrs' : '', p.gender].filter(Boolean).join(', ') %></span>
+                  <% } else { %>
+                    <span class="text-gray-400">—</span>
+                  <% } %>
+                </td>
+                <td class="td max-w-[200px]">
+                  <% if (p.history) { %>
+                    <span class="text-gray-600 text-xs line-clamp-2 block" title="<%= p.history %>"><%= p.history %></span>
+                  <% } else { %>
+                    <span class="text-gray-400">—</span>
+                  <% } %>
+                </td>
+                <td class="td">
+                  <details class="relative">
+                    <summary class="text-blue-600 text-xs cursor-pointer font-medium list-none">Edit</summary>
+                    <div class="absolute right-0 mt-1 w-72 bg-white border border-gray-200 rounded-xl shadow-xl z-10 p-4">
+                      <form action="/patients/update" method="POST" class="space-y-3">
+                        <input type="hidden" name="id" value="<%= p.id %>">
+                        <input type="text" name="name" value="<%= p.name %>" required class="input-field" placeholder="Name">
+                        <input type="tel" name="phone" value="<%= p.phone || '' %>" class="input-field" placeholder="Phone">
+                        <div class="grid grid-cols-2 gap-2">
+                          <input type="number" name="age" value="<%= p.age || '' %>" class="input-field" placeholder="Age">
+                          <select name="gender" class="select-field">
+                            <option value="">Gender</option>
+                            <option value="Male" <%= p.gender === 'Male' ? 'selected' : '' %>>Male</option>
+                            <option value="Female" <%= p.gender === 'Female' ? 'selected' : '' %>>Female</option>
+                            <option value="Other" <%= p.gender === 'Other' ? 'selected' : '' %>>Other</option>
+                          </select>
+                        </div>
+                        <textarea name="history" rows="2" class="input-field resize-none" placeholder="Medical history"><%= p.history || '' %></textarea>
+                        <div class="flex gap-2">
+                          <button type="submit" class="btn-primary flex-1 text-xs">Save</button>
+                          <form action="/patients/delete/<%= p.id %>" method="POST" onsubmit="return confirm('Delete patient?')">
+                            <button type="submit" class="btn-danger">Del</button>
+                          </form>
+                        </div>
+                      </form>
+                    </div>
+                  </details>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<%- include('../partials/footer') %>

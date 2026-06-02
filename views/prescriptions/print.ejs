@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prescription — <%= prescription.patient_name %></title>
+  <link rel="stylesheet" href="/stylesheets/output.css">
+  <style>
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    @media print {
+      html, body { margin: 0; padding: 0; }
+      .no-print  { display: none !important; }
+      .rx-page   { box-shadow: none !important; margin: 0 !important; border-radius: 0 !important; width: 100% !important; min-height: 297mm !important; }
+    }
+
+    @media screen {
+      body { background: #e2e8f0; }
+      .rx-page {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 24px auto;
+        box-shadow: 0 4px 32px rgba(0,0,0,.18);
+        border-radius: 4px;
+      }
+    }
+
+    .rx-symbol {
+      font-family: serif;
+      font-size: 2.8rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      line-height: 1;
+    }
+
+    .dotted-line {
+      border-bottom: 1px dotted #94a3b8;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen toolbar — hidden on print -->
+  <div class="no-print flex items-center justify-center gap-4 py-4 bg-slate-700">
+    <button onclick="window.print()"
+      class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl flex items-center gap-2 transition-colors text-sm shadow-lg">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+      </svg>
+      Print (Ctrl + P)
+    </button>
+    <a href="javascript:history.back()"
+      class="bg-slate-600 hover:bg-slate-500 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-colors">
+      ← Back
+    </a>
+    <a href="/prescriptions/new?session_id=<%= prescription.session_id %>"
+      class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-colors">
+      New Prescription
+    </a>
+  </div>
+
+  <!-- A4 Prescription Page -->
+  <div class="rx-page bg-white" style="padding: 14mm 16mm; position: relative; overflow: hidden;">
+
+    <!-- Watermark -->
+    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);opacity:0.04;font-size:90px;font-weight:900;color:#1d4ed8;white-space:nowrap;pointer-events:none;user-select:none;">
+      CITY CLINIC
+    </div>
+
+    <!-- ── HEADER ── -->
+    <div style="border-bottom: 3px solid #1d4ed8; padding-bottom: 10px; margin-bottom: 10px;">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px;">
+
+        <!-- Clinic branding -->
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:52px;height:52px;background:#1d4ed8;border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-size:24px;font-weight:700;flex-shrink:0;">+</div>
+          <div>
+            <div style="font-size:20px;font-weight:800;color:#1e3a8a;letter-spacing:-0.3px;">CITY MEDICAL CLINIC</div>
+            <div style="font-size:10.5px;color:#475569;margin-top:1px;">123 Health Colony, Near Civil Hospital, City — 400001</div>
+            <div style="font-size:10.5px;color:#475569;">Ph: +91 98765 43210 &nbsp;|&nbsp; Timing: Mon–Sat 9AM–8PM</div>
+          </div>
+        </div>
+
+        <!-- Rx ID + Date -->
+        <div style="text-align:right;flex-shrink:0;">
+          <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;">Prescription</div>
+          <div style="font-size:11px;font-weight:700;color:#1e3a8a;">#RX-<%= String(prescription.id).padStart(5,'0') %></div>
+          <div style="font-size:10.5px;color:#64748b;margin-top:4px;">
+            <%= new Date(prescription.created_at).toLocaleDateString('en-IN', { day:'2-digit', month:'long', year:'numeric' }) %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Doctor strip -->
+      <div style="margin-top:10px;padding:8px 12px;background:#eff6ff;border-radius:8px;display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <span style="font-size:14px;font-weight:700;color:#1e3a8a;"><%= prescription.doctor_name %></span>
+          <span style="font-size:10.5px;color:#475569;margin-left:8px;">MBBS, MD</span>
+        </div>
+        <div style="font-size:10.5px;color:#475569;">
+          <strong style="color:#1e3a8a;"><%= prescription.specialization || 'General Physician' %></strong>
+          &nbsp;|&nbsp; Reg No: MCI/DL/2015/12345
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PATIENT ROW ── -->
+    <div style="display:grid;grid-template-columns:1fr auto;gap:12px;margin-bottom:10px;padding:8px 0;border-bottom:1px dashed #cbd5e1;">
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
+        <div>
+          <span style="font-size:9px;text-transform:uppercase;color:#94a3b8;font-weight:600;letter-spacing:.5px;">Patient</span><br>
+          <span style="font-size:14px;font-weight:700;color:#0f172a;"><%= prescription.patient_name %></span>
+        </div>
+        <% if (prescription.age) { %>
+        <div>
+          <span style="font-size:9px;text-transform:uppercase;color:#94a3b8;font-weight:600;letter-spacing:.5px;">Age</span><br>
+          <span style="font-size:13px;font-weight:600;color:#1e293b;"><%= prescription.age %> yrs</span>
+        </div>
+        <% } %>
+        <% if (prescription.gender) { %>
+        <div>
+          <span style="font-size:9px;text-transform:uppercase;color:#94a3b8;font-weight:600;letter-spacing:.5px;">Gender</span><br>
+          <span style="font-size:13px;font-weight:600;color:#1e293b;"><%= prescription.gender %></span>
+        </div>
+        <% } %>
+        <% if (prescription.phone) { %>
+        <div>
+          <span style="font-size:9px;text-transform:uppercase;color:#94a3b8;font-weight:600;letter-spacing:.5px;">Phone</span><br>
+          <span style="font-size:13px;font-weight:600;color:#1e293b;"><%= prescription.phone %></span>
+        </div>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- ── DIAGNOSIS ── -->
+    <% if (prescription.diagnosis) { %>
+    <div style="margin-bottom:12px;padding:8px 12px;background:#fafafa;border-left:3px solid #3b82f6;border-radius:0 6px 6px 0;">
+      <span style="font-size:9px;text-transform:uppercase;color:#94a3b8;font-weight:600;letter-spacing:.5px;display:block;margin-bottom:3px;">Diagnosis / Chief Complaint</span>
+      <span style="font-size:12.5px;color:#1e293b;"><%= prescription.diagnosis %></span>
+    </div>
+    <% } %>
+
+    <!-- ── Rx MEDICINES ── -->
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span class="rx-symbol">℞</span>
+        <div style="flex:1;height:2px;background:linear-gradient(to right,#1d4ed8,transparent);"></div>
+      </div>
+
+      <% if (medicines.length === 0) { %>
+        <p style="color:#94a3b8;font-style:italic;font-size:12px;">No medicines prescribed.</p>
+      <% } %>
+
+      <% medicines.forEach(function(m, idx) { %>
+        <%
+          var timing = [];
+          if (m.sos) {
+            timing = ['SOS'];
+          } else {
+            timing = [ m.morning ? '1' : '0', m.afternoon ? '1' : '0', m.night ? '1' : '0' ];
+          }
+          var timingStr = m.sos ? 'SOS' : timing.join('-');
+          var timingLabel = '';
+          if (!m.sos) {
+            var parts = [];
+            if (m.morning)   parts.push('Morning');
+            if (m.afternoon) parts.push('Afternoon');
+            if (m.night)     parts.push('Night');
+            timingLabel = parts.length ? '(' + parts.join(' + ') + ')' : '';
+          }
+        %>
+        <div style="display:flex;gap:10px;margin-bottom:<%= idx < medicines.length-1 ? '10px' : '0' %>;padding-bottom:<%= idx < medicines.length-1 ? '10px' : '0' %>;border-bottom:<%= idx < medicines.length-1 ? '1px dashed #e2e8f0' : 'none' %>;">
+          <!-- Number circle -->
+          <div style="width:22px;height:22px;background:#1d4ed8;color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:2px;"><%= idx+1 %></div>
+
+          <div style="flex:1;">
+            <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:14px;font-weight:700;color:#0f172a;"><%= m.medicine_name %></span>
+              <% if (m.dosage) { %>
+                <span style="font-size:11px;color:#64748b;background:#f1f5f9;padding:1px 6px;border-radius:4px;"><%= m.dosage %></span>
+              <% } %>
+            </div>
+            <div style="margin-top:3px;font-size:11.5px;color:#475569;display:flex;flex-wrap:wrap;gap:12px;">
+              <span>
+                <strong style="color:#1e293b;font-size:12px;letter-spacing:.5px;"><%= timingStr %></strong>
+                <% if (timingLabel) { %><span style="color:#94a3b8;"> <%= timingLabel %></span><% } %>
+              </span>
+              <% if (m.duration) { %>
+                <span>× <strong style="color:#1e293b;"><%= m.duration %></strong></span>
+              <% } %>
+              <% if (m.instructions) { %>
+                <span style="color:#6366f1;font-weight:600;"><%= m.instructions %></span>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      <% }); %>
+    </div>
+
+    <!-- ── ADVICE / NOTES ── -->
+    <% if (prescription.notes) { %>
+    <div style="margin-bottom:14px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">
+      <div style="font-size:9px;text-transform:uppercase;color:#94a3b8;font-weight:600;letter-spacing:.5px;margin-bottom:5px;">Advice &amp; Instructions</div>
+      <div style="font-size:12px;color:#334155;line-height:1.6;"><%= prescription.notes %></div>
+    </div>
+    <% } %>
+
+    <!-- Spacer to push footer down -->
+    <div style="flex:1; min-height:30px;"></div>
+
+    <!-- ── SIGNATURE + FOOTER ── -->
+    <div style="border-top:2px solid #e2e8f0;padding-top:12px;display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;">
+
+      <!-- Next visit / follow-up -->
+      <div>
+        <div style="font-size:9px;text-transform:uppercase;color:#94a3b8;font-weight:600;letter-spacing:.5px;margin-bottom:4px;">Follow-up</div>
+        <div style="width:130px;border-bottom:1px dotted #94a3b8;height:20px;"></div>
+        <div style="font-size:10px;color:#94a3b8;margin-top:2px;">Next visit date</div>
+      </div>
+
+      <!-- Signature block -->
+      <div style="text-align:right;">
+        <div style="width:140px;border-bottom:2px solid #1e3a8a;height:36px;margin-left:auto;"></div>
+        <div style="margin-top:4px;">
+          <div style="font-size:12px;font-weight:700;color:#1e3a8a;"><%= prescription.doctor_name %></div>
+          <div style="font-size:10px;color:#64748b;"><%= prescription.specialization || 'General Physician' %></div>
+          <div style="font-size:9px;color:#94a3b8;">Reg No: MCI/DL/2015/12345</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BOTTOM STRIP ── -->
+    <div style="margin-top:14px;padding:6px 12px;background:#1d4ed8;border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:9px;color:#bfdbfe;">This prescription is valid for 30 days from the date of issue</span>
+      <span style="font-size:9px;color:#93c5fd;">citymedicalclinic.in &nbsp;|&nbsp; emergency@citymedical.in</span>
+    </div>
+
+  </div><!-- end rx-page -->
+
+</body>
+</html>

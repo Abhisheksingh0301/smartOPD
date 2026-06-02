@@ -1,0 +1,139 @@
+<%- include('../partials/header', { pageTitle: 'Sessions', currentPath: '/sessions', breadcrumb: 'Manage doctor sessions' }) %>
+
+<% if (success) { %>
+  <div class="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
+    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+    <%= success %>
+  </div>
+<% } %>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+  <!-- Create Session Form -->
+  <div class="card p-6" id="create-session">
+    <h3 class="font-bold text-gray-900 mb-5 flex items-center gap-2">
+      <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      Create Session
+    </h3>
+    <form action="/sessions/create" method="POST" class="space-y-4">
+      <div>
+        <label class="label">Doctor *</label>
+        <select name="doctor_id" required class="select-field" id="doctorSelect">
+          <option value="">Select Doctor</option>
+          <% doctors.forEach(function(d) { %>
+            <option value="<%= d.id %>" data-mode="<%= d.default_mode %>" data-quota="<%= d.default_quota %>">
+              <%= d.name %> — <%= d.specialization || 'General' %>
+            </option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="label">Date *</label>
+        <input type="date" name="date" value="<%= today %>" required class="input-field">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label">Start Time</label>
+          <input type="time" name="start_time" value="09:00" required class="input-field">
+        </div>
+        <div>
+          <label class="label">End Time</label>
+          <input type="time" name="end_time" value="11:00" required class="input-field">
+        </div>
+      </div>
+      <div>
+        <label class="label">Session Mode</label>
+        <select name="mode" id="modeSelect" class="select-field">
+          <option value="QUOTA">Token / Quota System</option>
+          <option value="TIME_SLOT">Time-Slot Booking</option>
+        </select>
+      </div>
+      <div id="quotaField">
+        <label class="label">Quota Limit <span class="text-gray-400 normal-case font-normal">(leave blank for doctor default)</span></label>
+        <input type="number" name="quota_limit" placeholder="e.g. 25" min="1" max="500" class="input-field">
+      </div>
+      <button type="submit" class="btn-primary w-full">Create Session</button>
+    </form>
+
+    <script>
+      document.getElementById('doctorSelect').addEventListener('change', function() {
+        var opt = this.options[this.selectedIndex];
+        var mode = opt.dataset.mode;
+        if (mode) document.getElementById('modeSelect').value = mode;
+      });
+      document.getElementById('modeSelect').addEventListener('change', function() {
+        document.getElementById('quotaField').style.display = this.value === 'QUOTA' ? 'block' : 'none';
+      });
+    </script>
+  </div>
+
+  <!-- Sessions List -->
+  <div class="xl:col-span-2 card">
+    <div class="p-5 border-b border-gray-100">
+      <h3 class="font-bold text-gray-900">Recent Sessions (<%= sessions.length %>)</h3>
+    </div>
+
+    <% if (sessions.length === 0) { %>
+      <div class="p-12 text-center text-gray-400">No sessions yet.</div>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr>
+              <th class="th">Doctor</th>
+              <th class="th">Date & Time</th>
+              <th class="th">Mode</th>
+              <th class="th">Patients</th>
+              <th class="th">Status</th>
+              <th class="th">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% sessions.forEach(function(s) { %>
+              <tr class="tr-hover">
+                <td class="td">
+                  <p class="font-medium text-gray-900"><%= s.doctor_name %></p>
+                  <p class="text-xs text-gray-400"><%= s.specialization %></p>
+                </td>
+                <td class="td">
+                  <p class="font-medium"><%= new Date(s.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) %></p>
+                  <p class="text-xs text-gray-500"><%= s.start_time %> – <%= s.end_time %></p>
+                </td>
+                <td class="td">
+                  <% if (s.mode === 'QUOTA') { %><span class="badge-quota">Token</span><% } else { %><span class="badge-slot">Time Slot</span><% } %>
+                </td>
+                <td class="td">
+                  <% if (s.mode === 'QUOTA') { %>
+                    <p class="font-medium"><%= s.token_count %> / <%= s.effective_quota %></p>
+                  <% } else { %>
+                    <p class="font-medium"><%= s.appt_count %> booked</p>
+                  <% } %>
+                </td>
+                <td class="td">
+                  <% if (s.status === 'OPEN') { %><span class="badge-open">Open</span><% } else { %><span class="badge-closed">Closed</span><% } %>
+                </td>
+                <td class="td">
+                  <div class="flex items-center gap-2">
+                    <a href="/sessions/<%= s.id %>" class="text-blue-600 hover:text-blue-800 text-xs font-medium">Manage</a>
+                    <form action="/sessions/update-status" method="POST" class="inline">
+                      <input type="hidden" name="id" value="<%= s.id %>">
+                      <input type="hidden" name="status" value="<%= s.status === 'OPEN' ? 'CLOSED' : 'OPEN' %>">
+                      <button type="submit" class="text-xs <%= s.status === 'OPEN' ? 'text-red-500 hover:text-red-700' : 'text-emerald-600 hover:text-emerald-800' %> font-medium">
+                        <%= s.status === 'OPEN' ? 'Close' : 'Reopen' %>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<%- include('../partials/footer') %>
