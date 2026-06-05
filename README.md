@@ -75,6 +75,26 @@ The app runs at **http://localhost:3000** (or the port configured in your enviro
 
 ---
 
+## Environment Configuration (`.env`)
+
+Create a `.env` file in the project root with the following:
+
+```env
+PORT=4001
+
+# Clinic Information
+CLINIC_NAME=City Medical Clinic
+CLINIC_TAGLINE=Quality Healthcare for All
+CLINIC_ADDRESS=123 Health Colony, Near Civil Hospital, City - 400001
+CLINIC_PHONE=+91 98765 43210
+CLINIC_EMAIL=info@citymedicalclinic.in
+CLINIC_WEBSITE=citymedicalclinic.in
+CLINIC_TIMING=Mon - Sat, 9 AM - 8 PM
+CLINIC_VALID_DAYS=30
+```
+
+---
+
 ## Features
 
 - **Token / Queue management** — QUOTA mode (fixed slots) and TIME_SLOT mode
