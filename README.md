@@ -71,7 +71,7 @@ The app runs at **http://localhost:3000** (or the port configured in your enviro
 | Admin | `admin` | `admin123` |
 | Receptionist | `receptionist` | `recept123` |
 
-> **Change these passwords immediately after first login.**
+> After logging in, click **Change Password** at the bottom of the sidebar to update your password.
 
 ---
 
