@@ -5,7 +5,9 @@
   "scripts": {
     "start": "node ./bin/www",
     "build:css": "tailwindcss -i ./public/stylesheets/input.css -o ./public/stylesheets/output.css",
-    "watch:css": "tailwindcss -i ./public/stylesheets/input.css -o ./public/stylesheets/output.css --watch"
+    "watch:css": "tailwindcss -i ./public/stylesheets/input.css -o ./public/stylesheets/output.css --watch",
+    "download:medicines": "curl -L https://raw.githubusercontent.com/junioralive/Indian-Medicine-Dataset/main/DATA/indian_medicine_data.csv -o medicines_import.csv",
+    "import:medicines": "node import_medicines.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -74,18 +74,57 @@ function parseRxNavDrugs(data, query) {
 }
 
 router.get('/', auth.requireAuth, function(req, res) {
-  var generics = db.prepare('SELECT * FROM medicines_generic ORDER BY name').all();
+  var q      = (req.query.q    || '').trim();
+  var form   = (req.query.form || '').trim();
+  var page   = Math.max(1, parseInt(req.query.page) || 1);
+  var limit  = 50;
+  var offset = (page - 1) * limit;
+
+  var conditions = [];
+  var params = [];
+
+  if (q) {
+    conditions.push('(mb.brand_name LIKE ? OR mg.name LIKE ?)');
+    params.push('%' + q + '%', '%' + q + '%');
+  }
+  if (form) {
+    conditions.push('mb.form = ?');
+    params.push(form);
+  }
+
+  var where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
+
+  var total = db.prepare(`
+    SELECT COUNT(*) as c FROM medicines_brand mb
+    JOIN medicines_generic mg ON mb.generic_id = mg.id
+    ${where}
+  `).get(...params).c;
+
   var brands = db.prepare(`
-    SELECT mb.*, mg.name as generic_name, mg.salt
+    SELECT mb.id, mb.brand_name, mb.strength, mb.form, mg.name as generic_name, mg.salt
     FROM medicines_brand mb
     JOIN medicines_generic mg ON mb.generic_id = mg.id
+    ${where}
     ORDER BY mb.brand_name
-  `).all();
+    LIMIT ? OFFSET ?
+  `).all(...params, limit, offset);
+
+  var forms = db.prepare(
+    "SELECT DISTINCT form FROM medicines_brand WHERE form IS NOT NULL AND form != '' ORDER BY form"
+  ).all().map(function(r) { return r.form; });
+
+  var generics = db.prepare('SELECT id, name FROM medicines_generic ORDER BY name').all();
 
   res.render('medicines/index', {
-    user: req.session.user,
-    generics: generics,
-    brands: brands,
+    user:       req.session.user,
+    generics:   generics,
+    brands:     brands,
+    forms:      forms,
+    total:      total,
+    page:       page,
+    totalPages: Math.ceil(total / limit),
+    q:          q,
+    form:       form,
     currentPath: '/medicines'
   });
 });

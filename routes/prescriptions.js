@@ -3,6 +3,54 @@ var router = express.Router();
 var db = require('../database/db');
 var auth = require('../middleware/auth');
 
+router.get('/', auth.requireAuth, function(req, res) {
+  var q    = (req.query.q    || '').trim();
+  var date = (req.query.date || '').trim();
+  var page = Math.max(1, parseInt(req.query.page) || 1);
+  var limit  = 20;
+  var offset = (page - 1) * limit;
+
+  var conditions = [];
+  var params = [];
+
+  if (q) {
+    conditions.push('(p.patient_name LIKE ? OR p.diagnosis LIKE ? OR d.name LIKE ?)');
+    params.push('%' + q + '%', '%' + q + '%', '%' + q + '%');
+  }
+  if (date) {
+    conditions.push("date(p.created_at) = ?");
+    params.push(date);
+  }
+
+  var where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
+
+  var total = db.prepare(
+    'SELECT COUNT(*) as c FROM prescriptions p JOIN doctors d ON p.doctor_id = d.id ' + where
+  ).get(...params).c;
+
+  var prescriptions = db.prepare(`
+    SELECT p.id, p.patient_name, p.phone, p.age, p.gender, p.diagnosis, p.created_at,
+           d.name as doctor_name, d.specialization,
+           (SELECT COUNT(*) FROM prescription_medicines WHERE prescription_id = p.id) as med_count
+    FROM prescriptions p
+    JOIN doctors d ON p.doctor_id = d.id
+    ${where}
+    ORDER BY p.created_at DESC
+    LIMIT ? OFFSET ?
+  `).all(...params, limit, offset);
+
+  res.render('prescriptions/index', {
+    user:         req.session.user,
+    prescriptions: prescriptions,
+    total:        total,
+    page:         page,
+    totalPages:   Math.ceil(total / limit),
+    q:            q,
+    date:         date,
+    currentPath:  '/prescriptions'
+  });
+});
+
 router.get('/new', auth.requireAuth, function(req, res) {
   var session_id = req.query.session_id;
   var patient_name = req.query.patient_name || '';

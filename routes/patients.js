@@ -3,6 +3,15 @@ var router = express.Router();
 var db = require('../database/db');
 var auth = require('../middleware/auth');
 
+router.get('/search', auth.requireAuth, function(req, res) {
+  var q = (req.query.q || '').trim();
+  if (!q || q.length < 1) return res.json([]);
+  var patients = db.prepare(
+    'SELECT id, name, phone, age, gender FROM patients WHERE name LIKE ? OR phone LIKE ? ORDER BY name LIMIT 10'
+  ).all('%' + q + '%', '%' + q + '%');
+  res.json(patients);
+});
+
 router.get('/', auth.requireAuth, function(req, res) {
   var search = req.query.search || '';
   var patients;

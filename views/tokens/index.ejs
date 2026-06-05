@@ -53,13 +53,14 @@
       <% } else { %>
         <form action="/tokens/add" method="POST" class="space-y-4">
           <input type="hidden" name="session_id" value="<%= session.id %>">
-          <div>
+          <div class="relative">
             <label class="label">Patient Name *</label>
-            <input type="text" name="patient_name" required placeholder="Patient full name" class="input-field" autocomplete="off">
+            <input type="text" id="patientNameInput" name="patient_name" required placeholder="Search or type name..." class="input-field" autocomplete="off">
+            <div id="patientResults" class="hidden absolute z-30 w-full bg-white border border-gray-200 rounded-xl shadow-xl mt-1 max-h-48 overflow-y-auto"></div>
           </div>
           <div>
             <label class="label">Phone</label>
-            <input type="tel" name="phone" placeholder="Phone number" class="input-field">
+            <input type="tel" id="patientPhoneInput" name="phone" placeholder="Phone number" class="input-field">
           </div>
           <div class="bg-blue-50 rounded-lg p-3 text-xs text-blue-700">
             Next token: <span class="font-bold text-lg"><%= tokens.length + 1 %></span>
@@ -145,11 +146,20 @@
                   <% } else { %><span class="badge-skipped">Skipped</span><% } %>
                 </td>
                 <td class="td">
-                  <a href="/prescriptions/new?session_id=<%= session.id %>&patient_name=<%= encodeURIComponent(t.patient_name) %>&phone=<%= encodeURIComponent(t.phone || '') %>"
-                    class="inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    Prescribe
-                  </a>
+                  <div class="flex gap-1 flex-wrap">
+                    <% if (rxMap[t.patient_name]) { %>
+                      <a href="/prescriptions/<%= rxMap[t.patient_name] %>/print"
+                        class="inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        View Rx
+                      </a>
+                    <% } %>
+                    <a href="/prescriptions/new?session_id=<%= session.id %>&patient_name=<%= encodeURIComponent(t.patient_name) %>&phone=<%= encodeURIComponent(t.phone || '') %>"
+                      class="inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                      Prescribe
+                    </a>
+                  </div>
                 </td>
                 <td class="td">
                   <% if (t.status === 'WAITING') { %>
@@ -184,5 +194,95 @@
   </div>
 
 </div>
+
+<script>
+(function() {
+  var input      = document.getElementById('patientNameInput');
+  var phoneInput = document.getElementById('patientPhoneInput');
+  var results    = document.getElementById('patientResults');
+  if (!input) return;
+
+  var timer;
+  var activeIndex = -1;
+
+  function getItems() { return results.querySelectorAll('.pt-opt'); }
+
+  function setActive(index) {
+    var items = getItems();
+    items.forEach(function(item, i) {
+      item.classList.toggle('bg-blue-100', i === index);
+      item.classList.toggle('bg-white',   i !== index);
+    });
+    activeIndex = index;
+    if (items[index]) items[index].scrollIntoView({ block: 'nearest' });
+  }
+
+  function selectItem(item) {
+    input.value = item.dataset.name;
+    if (phoneInput) phoneInput.value = item.dataset.phone || '';
+    results.classList.add('hidden');
+    activeIndex = -1;
+  }
+
+  input.addEventListener('keydown', function(e) {
+    if (results.classList.contains('hidden')) return;
+    var items = getItems();
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive(activeIndex < items.length - 1 ? activeIndex + 1 : 0);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive(activeIndex > 0 ? activeIndex - 1 : items.length - 1);
+    } else if (e.key === 'Enter') {
+      var target = activeIndex >= 0 ? items[activeIndex] : items[0];
+      if (target) { e.preventDefault(); selectItem(target); }
+    } else if (e.key === 'Escape') {
+      results.classList.add('hidden');
+      activeIndex = -1;
+    }
+  });
+
+  input.addEventListener('input', function() {
+    clearTimeout(timer);
+    activeIndex = -1;
+    var q = this.value.trim();
+    if (q.length < 1) { results.classList.add('hidden'); return; }
+
+    timer = setTimeout(function() {
+      fetch('/patients/search?q=' + encodeURIComponent(q))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data.length) { results.classList.add('hidden'); return; }
+
+          results.innerHTML = data.map(function(p) {
+            return '<div class="px-3 py-2.5 cursor-pointer border-b border-gray-100 last:border-0 pt-opt bg-white"' +
+              ' data-name="' + p.name + '" data-phone="' + (p.phone || '') + '">' +
+              '<p class="font-semibold text-sm text-gray-900">' + p.name + '</p>' +
+              '<p class="text-xs text-gray-500">' +
+                (p.phone  ? p.phone  : 'No phone') +
+                (p.age    ? ' · ' + p.age + ' yrs' : '') +
+                (p.gender ? ' · ' + p.gender        : '') +
+              '</p></div>';
+          }).join('');
+
+          results.classList.remove('hidden');
+          activeIndex = -1;
+
+          results.querySelectorAll('.pt-opt').forEach(function(opt, idx) {
+            opt.addEventListener('mouseover', function() { setActive(idx); });
+            opt.addEventListener('mousedown', function(e) {
+              e.preventDefault();
+              selectItem(this);
+            });
+          });
+        });
+    }, 150);
+  });
+
+  input.addEventListener('blur', function() {
+    setTimeout(function() { results.classList.add('hidden'); activeIndex = -1; }, 150);
+  });
+})();
+</script>
 
 <%- include('../partials/footer') %>

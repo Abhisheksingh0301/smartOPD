@@ -214,9 +214,50 @@ function removeRow(btn) {
 
 function setupAutocomplete(input, resultsBox) {
   var timer;
+  var activeIndex = -1;
+
+  function getItems() { return resultsBox.querySelectorAll('.med-opt'); }
+
+  function setActive(index) {
+    var items = getItems();
+    items.forEach(function(item, i) {
+      item.classList.toggle('bg-blue-100', i === index);
+      item.classList.toggle('bg-white',   i !== index);
+    });
+    activeIndex = index;
+    if (items[index]) items[index].scrollIntoView({ block: 'nearest' });
+  }
+
+  function selectItem(item) {
+    input.value = item.dataset.name;
+    var dosageInput = input.closest('[data-row]').querySelector('input[name*="dosage"]');
+    if (dosageInput && item.dataset.dosage) dosageInput.value = item.dataset.dosage;
+    resultsBox.classList.add('hidden');
+    activeIndex = -1;
+  }
+
+  input.addEventListener('keydown', function(e) {
+    if (resultsBox.classList.contains('hidden')) return;
+    var items = getItems();
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive(activeIndex < items.length - 1 ? activeIndex + 1 : 0);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive(activeIndex > 0 ? activeIndex - 1 : items.length - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      var target = activeIndex >= 0 ? items[activeIndex] : items[0];
+      if (target) selectItem(target);
+    } else if (e.key === 'Escape') {
+      resultsBox.classList.add('hidden');
+      activeIndex = -1;
+    }
+  });
 
   input.addEventListener('input', function() {
     clearTimeout(timer);
+    activeIndex = -1;
     var q = this.value.trim();
     if (q.length < 2) { resultsBox.classList.add('hidden'); return; }
 
@@ -227,7 +268,7 @@ function setupAutocomplete(input, resultsBox) {
           if (!data.length) { resultsBox.classList.add('hidden'); return; }
 
           resultsBox.innerHTML = data.map(function(m) {
-            return '<div class="px-3 py-2.5 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-0 med-opt"' +
+            return '<div class="px-3 py-2.5 cursor-pointer border-b border-gray-100 last:border-0 med-opt bg-white"' +
               ' data-name="' + m.name + '" data-dosage="' + (m.strength || '') + '">' +
               '<p class="font-semibold text-sm text-gray-900">' + m.name + '</p>' +
               '<p class="text-xs text-gray-500">' + m.generic +
@@ -237,15 +278,13 @@ function setupAutocomplete(input, resultsBox) {
           }).join('');
 
           resultsBox.classList.remove('hidden');
+          activeIndex = -1;
 
-          resultsBox.querySelectorAll('.med-opt').forEach(function(opt) {
+          resultsBox.querySelectorAll('.med-opt').forEach(function(opt, idx) {
+            opt.addEventListener('mouseover', function() { setActive(idx); });
             opt.addEventListener('mousedown', function(e) {
               e.preventDefault();
-              input.value = this.dataset.name;
-              /* auto-fill dosage in the sibling column */
-              var dosageInput = input.closest('[data-row]').querySelector('input[name*="dosage"]');
-              if (dosageInput && this.dataset.dosage) dosageInput.value = this.dataset.dosage;
-              resultsBox.classList.add('hidden');
+              selectItem(this);
             });
           });
         });
@@ -253,7 +292,7 @@ function setupAutocomplete(input, resultsBox) {
   });
 
   input.addEventListener('blur', function() {
-    setTimeout(function() { resultsBox.classList.add('hidden'); }, 150);
+    setTimeout(function() { resultsBox.classList.add('hidden'); activeIndex = -1; }, 150);
   });
 }
 

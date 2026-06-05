@@ -1,20 +1,11 @@
-<%- include('../partials/header', { pageTitle: 'Medicine Master', currentPath: '/medicines', breadcrumb: 'Generic and brand medicine database' }) %>
+<%- include('../partials/header', { pageTitle: 'Medicine Database', currentPath: '/medicines', breadcrumb: 'Browse and manage medicines' }) %>
 
-<!-- Search Bar -->
-<div class="card p-4 mb-6 flex items-center gap-4">
-  <svg class="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-  </svg>
-  <input type="text" id="medSearch" placeholder="Search medicines (autocomplete)..." class="flex-1 text-sm outline-none bg-transparent" autocomplete="off">
-  <div id="searchResults" class="hidden absolute mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-20 w-80 max-h-60 overflow-y-auto"></div>
-</div>
+<div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
 
-<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-
-  <!-- Add Forms -->
+  <% if (user.role === 'admin') { %>
+  <!-- Add Forms (admin only) -->
   <div class="space-y-4">
 
-    <!-- Add Generic -->
     <div class="card p-6">
       <h3 class="font-bold text-gray-900 mb-4">Add Generic Medicine</h3>
       <form action="/medicines/generic/add" method="POST" class="space-y-3">
@@ -30,7 +21,6 @@
       </form>
     </div>
 
-    <!-- Add Brand -->
     <div class="card p-6">
       <h3 class="font-bold text-gray-900 mb-4">Add Brand Medicine</h3>
       <form action="/medicines/brand/add" method="POST" class="space-y-3">
@@ -56,121 +46,182 @@
             <label class="label">Form</label>
             <select name="form" class="select-field">
               <option value="">Select</option>
-              <option value="Tablet">Tablet</option>
-              <option value="Capsule">Capsule</option>
-              <option value="Syrup">Syrup</option>
-              <option value="Injection">Injection</option>
-              <option value="Cream">Cream</option>
-              <option value="Drop">Drop</option>
-              <option value="Inhaler">Inhaler</option>
-              <option value="Powder">Powder</option>
+              <option>Tablet</option>
+              <option>Capsule</option>
+              <option>Syrup</option>
+              <option>Injection</option>
+              <option>Cream</option>
+              <option>Ointment</option>
+              <option>Drops</option>
+              <option>Inhaler</option>
+              <option>Powder</option>
+              <option>Gel</option>
+              <option>Spray</option>
+              <option>Lotion</option>
+              <option>Solution</option>
+              <option>Suspension</option>
             </select>
           </div>
         </div>
         <button type="submit" class="btn-primary w-full">Add Brand</button>
       </form>
     </div>
+
   </div>
+  <% } %>
 
-  <!-- Brand Medicines Table -->
-  <div class="xl:col-span-2 card">
-    <div class="p-5 border-b border-gray-100">
-      <h3 class="font-bold text-gray-900">Brand Medicines (<%= brands.length %>)</h3>
-    </div>
+  <!-- Medicine Browser -->
+  <div class="<%= user.role === 'admin' ? 'xl:col-span-3' : 'xl:col-span-4' %> space-y-4">
 
-    <% if (brands.length === 0) { %>
-      <div class="p-12 text-center text-gray-400">No medicines added yet.</div>
-    <% } else { %>
-      <div class="overflow-x-auto max-h-[500px]">
-        <table class="w-full">
-          <thead class="sticky top-0">
-            <tr>
-              <th class="th">Brand Name</th>
-              <th class="th">Generic</th>
-              <th class="th">Strength</th>
-              <th class="th">Form</th>
-              <th class="th">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% brands.forEach(function(b) { %>
-              <tr class="tr-hover">
-                <td class="td font-semibold text-gray-900"><%= b.brand_name %></td>
-                <td class="td">
-                  <p class="text-gray-700"><%= b.generic_name %></p>
-                  <% if (b.salt) { %><p class="text-xs text-gray-400"><%= b.salt %></p><% } %>
-                </td>
-                <td class="td text-gray-600"><%= b.strength || '—' %></td>
-                <td class="td">
-                  <% if (b.form) { %>
-                    <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-medium"><%= b.form %></span>
-                  <% } else { %><span class="text-gray-400">—</span><% } %>
-                </td>
-                <td class="td">
-                  <form action="/medicines/brand/delete/<%= b.id %>" method="POST" onsubmit="return confirm('Delete <%= b.brand_name %>?')">
-                    <button type="submit" class="text-red-500 hover:text-red-700 text-xs font-medium">Delete</button>
-                  </form>
-                </td>
-              </tr>
-            <% }); %>
-          </tbody>
-        </table>
-      </div>
-    <% } %>
+    <!-- Filter Bar -->
+    <form method="GET" action="/medicines" class="card p-4">
+      <div class="flex flex-wrap gap-3 items-end">
 
-    <!-- Generic Medicines Section -->
-    <div class="p-5 border-t border-gray-100">
-      <h4 class="font-bold text-gray-900 mb-3 text-sm">Generic Medicines (<%= generics.length %>)</h4>
-      <div class="flex flex-wrap gap-2">
-        <% generics.forEach(function(g) { %>
-          <div class="flex items-center gap-1.5 bg-gray-100 rounded-lg px-3 py-1.5 text-sm">
-            <span class="font-medium text-gray-800"><%= g.name %></span>
-            <% if (g.salt) { %><span class="text-gray-500 text-xs">(<%= g.salt %>)</span><% } %>
-            <form action="/medicines/generic/delete/<%= g.id %>" method="POST" onsubmit="return confirm('Delete and all its brands?')" class="inline">
-              <button type="submit" class="text-gray-400 hover:text-red-500 ml-1 text-xs">×</button>
-            </form>
+        <!-- Search -->
+        <div class="flex-1 min-w-48">
+          <label class="label">Search by brand or generic name</label>
+          <div class="relative">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" name="q" value="<%= q %>" placeholder="e.g. Thyrox, Paracetamol..." class="input-field pl-9">
           </div>
-        <% }); %>
+        </div>
+
+        <!-- Form filter -->
+        <div class="w-40">
+          <label class="label">Form</label>
+          <select name="form" class="select-field">
+            <option value="">All Forms</option>
+            <% forms.forEach(function(f) { %>
+              <option value="<%= f %>" <%= form === f ? 'selected' : '' %>><%= f %></option>
+            <% }); %>
+          </select>
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex gap-2">
+          <button type="submit" class="btn-primary px-5">Filter</button>
+          <a href="/medicines" class="btn-secondary px-4">Clear</a>
+        </div>
       </div>
+    </form>
+
+    <!-- Results Table -->
+    <div class="card">
+      <div class="p-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <span class="font-bold text-gray-900">
+            <% if (q || form) { %>
+              <%= total.toLocaleString('en-IN') %> results
+              <% if (q) { %><span class="text-blue-600"> for "<%= q %>"</span><% } %>
+              <% if (form) { %><span class="text-gray-500"> · <%= form %></span><% } %>
+            <% } else { %>
+              All Medicines — <%= total.toLocaleString('en-IN') %> total
+            <% } %>
+          </span>
+          <span class="text-xs text-gray-400 ml-2">Page <%= page %> of <%= totalPages %></span>
+        </div>
+        <span class="text-xs text-gray-400">Showing <%= brands.length %> per page</span>
+      </div>
+
+      <% if (brands.length === 0) { %>
+        <div class="p-12 text-center text-gray-400">
+          <svg class="w-10 h-10 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p class="font-medium">No medicines found</p>
+          <% if (q || form) { %><a href="/medicines" class="text-blue-600 text-sm mt-1 inline-block">Clear filters</a><% } %>
+        </div>
+      <% } else { %>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr>
+                <th class="th">Brand Name</th>
+                <th class="th">Generic</th>
+                <th class="th">Strength</th>
+                <th class="th">Form</th>
+                <% if (user.role === 'admin') { %><th class="th">Action</th><% } %>
+              </tr>
+            </thead>
+            <tbody>
+              <% brands.forEach(function(b) { %>
+                <tr class="tr-hover">
+                  <td class="td font-semibold text-gray-900"><%= b.brand_name %></td>
+                  <td class="td">
+                    <span class="text-gray-700"><%= b.generic_name %></span>
+                    <% if (b.salt && b.salt !== b.generic_name) { %>
+                      <p class="text-xs text-gray-400"><%= b.salt %></p>
+                    <% } %>
+                  </td>
+                  <td class="td text-gray-600"><%= b.strength || '—' %></td>
+                  <td class="td">
+                    <% if (b.form) { %>
+                      <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-medium"><%= b.form %></span>
+                    <% } else { %><span class="text-gray-400">—</span><% } %>
+                  </td>
+                  <% if (user.role === 'admin') { %>
+                    <td class="td">
+                      <form action="/medicines/brand/delete/<%= b.id %>" method="POST" onsubmit="return confirm('Delete <%= b.brand_name %>?')">
+                        <button type="submit" class="text-red-500 hover:text-red-700 text-xs font-medium">Delete</button>
+                      </form>
+                    </td>
+                  <% } %>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <% if (totalPages > 1) { %>
+          <div class="p-4 border-t border-gray-100 flex items-center justify-between flex-wrap gap-2">
+            <div class="flex gap-1 flex-wrap">
+
+              <!-- Prev -->
+              <% if (page > 1) { %>
+                <a href="/medicines?q=<%= encodeURIComponent(q) %>&form=<%= encodeURIComponent(form) %>&page=<%= page - 1 %>"
+                  class="px-3 py-1.5 text-sm rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700">← Prev</a>
+              <% } %>
+
+              <!-- Page numbers (show up to 7 around current) -->
+              <%
+                var start = Math.max(1, page - 3);
+                var end   = Math.min(totalPages, page + 3);
+              %>
+              <% if (start > 1) { %>
+                <a href="/medicines?q=<%= encodeURIComponent(q) %>&form=<%= encodeURIComponent(form) %>&page=1"
+                  class="px-3 py-1.5 text-sm rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700">1</a>
+                <% if (start > 2) { %><span class="px-2 py-1.5 text-sm text-gray-400">…</span><% } %>
+              <% } %>
+
+              <% for (var p = start; p <= end; p++) { %>
+                <a href="/medicines?q=<%= encodeURIComponent(q) %>&form=<%= encodeURIComponent(form) %>&page=<%= p %>"
+                  class="px-3 py-1.5 text-sm rounded-lg border <%= p === page ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-200 hover:bg-gray-50 text-gray-700' %>">
+                  <%= p %>
+                </a>
+              <% } %>
+
+              <% if (end < totalPages) { %>
+                <% if (end < totalPages - 1) { %><span class="px-2 py-1.5 text-sm text-gray-400">…</span><% } %>
+                <a href="/medicines?q=<%= encodeURIComponent(q) %>&form=<%= encodeURIComponent(form) %>&page=<%= totalPages %>"
+                  class="px-3 py-1.5 text-sm rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700"><%= totalPages %></a>
+              <% } %>
+
+              <!-- Next -->
+              <% if (page < totalPages) { %>
+                <a href="/medicines?q=<%= encodeURIComponent(q) %>&form=<%= encodeURIComponent(form) %>&page=<%= page + 1 %>"
+                  class="px-3 py-1.5 text-sm rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700">Next →</a>
+              <% } %>
+            </div>
+            <span class="text-xs text-gray-400">Page <%= page %> / <%= totalPages %></span>
+          </div>
+        <% } %>
+      <% } %>
     </div>
+
   </div>
-
 </div>
-
-<script>
-  var searchInput = document.getElementById('medSearch');
-  var searchResults = document.getElementById('searchResults');
-  var searchTimeout;
-
-  searchInput.addEventListener('input', function() {
-    clearTimeout(searchTimeout);
-    var q = this.value.trim();
-    if (q.length < 2) { searchResults.classList.add('hidden'); return; }
-
-    searchTimeout = setTimeout(function() {
-      fetch('/medicines/search?q=' + encodeURIComponent(q))
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          if (data.length === 0) { searchResults.classList.add('hidden'); return; }
-          searchResults.innerHTML = data.map(function(m) {
-            return '<div class="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0">' +
-              '<p class="font-semibold text-gray-900 text-sm">' + m.name + '</p>' +
-              '<p class="text-xs text-gray-500">' + m.generic + (m.strength ? ' · ' + m.strength : '') + (m.form ? ' · ' + m.form : '') + '</p>' +
-              '</div>';
-          }).join('');
-          searchResults.classList.remove('hidden');
-          var rect = searchInput.getBoundingClientRect();
-          searchResults.style.position = 'fixed';
-          searchResults.style.top = (rect.bottom + 4) + 'px';
-          searchResults.style.left = rect.left + 'px';
-          searchResults.style.width = '320px';
-        });
-    }, 250);
-  });
-
-  document.addEventListener('click', function(e) {
-    if (!searchInput.contains(e.target)) searchResults.classList.add('hidden');
-  });
-</script>
 
 <%- include('../partials/footer') %>

@@ -1,1 +1,9 @@
 node_modules/
+
+# Database — contains patient data, never commit
+clinic.db
+clinic.db-shm
+clinic.db-wal
+
+# Environment secrets
+.env

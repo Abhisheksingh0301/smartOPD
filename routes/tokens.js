@@ -19,6 +19,15 @@ router.get('/:sessionId', auth.requireAuth, function(req, res) {
   var completedCount = tokens.filter(function(t) { return t.status === 'COMPLETED'; }).length;
   var currentToken = tokens.find(function(t) { return t.status === 'WAITING'; }) || null;
 
+  // Map patient_name -> prescription id for this session
+  var rxRows = db.prepare(
+    'SELECT id, patient_name FROM prescriptions WHERE session_id = ? ORDER BY id DESC'
+  ).all(session.id);
+  var rxMap = {};
+  rxRows.forEach(function(r) {
+    if (!rxMap[r.patient_name]) rxMap[r.patient_name] = r.id;
+  });
+
   res.render('tokens/index', {
     user: req.session.user,
     session: session,
@@ -27,6 +36,7 @@ router.get('/:sessionId', auth.requireAuth, function(req, res) {
     waitingCount: waitingCount,
     completedCount: completedCount,
     currentToken: currentToken,
+    rxMap: rxMap,
     currentPath: '/sessions',
     error: req.query.error || null
   });
